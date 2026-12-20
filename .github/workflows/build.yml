@@ -1,0 +1,31 @@
+name: build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Pobierz kod
+        uses: actions/checkout@v4
+
+      - name: Ustaw Jave 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Uzyj Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Zbuduj jara
+        run: gradle build
+
+      - name: Wrzuc jara jako artefakt
+        uses: actions/upload-artifact@v4
+        with:
+          name: snyx-visual
+          path: build/libs/*.jar
