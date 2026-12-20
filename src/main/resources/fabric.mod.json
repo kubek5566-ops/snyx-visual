@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "snyxvisual",
+  "version": "${version}",
+  "name": "Snyx Visual",
+  "description": "Lekki mod wizualny: nametagi, efekty, dzwieki i GUI.",
+  "authors": ["3nyx0"],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["pl.snyx.visual.SnyxVisualClient"]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "~1.21.4",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
