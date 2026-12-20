@@ -1,6 +1,12 @@
 package pl.snyx.visual;
 
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
+import net.minecraft.client.option.KeyBinding;
+import net.minecraft.client.util.InputUtil;
+import org.lwjgl.glfw.GLFW;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -8,8 +14,31 @@ public class SnyxVisualClient implements ClientModInitializer {
     public static final String MOD_ID = "snyxvisual";
     public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
+    private static KeyBinding openEditorKey;
+
     @Override
     public void onInitializeClient() {
-        LOGGER.info("Snyx Visual wystartował.");
+        openEditorKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+                "key.snyxvisual.hud_editor",
+                InputUtil.Type.KEYSYM,
+                GLFW.GLFW_KEY_K,
+                "category.snyxvisual"
+        ));
+
+        HudRenderCallback.EVENT.register((ctx, tickCounter) -> {
+            if (net.minecraft.client.MinecraftClient.getInstance().currentScreen == null) {
+                HudRenderer.renderWatermark(ctx);
+            }
+        });
+
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            while (openEditorKey.wasPressed()) {
+                if (client.currentScreen == null) {
+                    client.setScreen(new HudEditorScreen());
+                }
+            }
+        });
+
+        LOGGER.info("Snyx Visual wystartowal.");
     }
 }
