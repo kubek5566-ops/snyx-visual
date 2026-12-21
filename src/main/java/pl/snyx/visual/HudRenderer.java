@@ -82,7 +82,7 @@ public class HudRenderer {
             if (res.isPresent()) {
                 try (InputStream stream = res.get().getInputStream()) {
                     NativeImage image = NativeImage.read(stream);
-                    mc.getTextureManager().registerTexture(id, new NativeImageBackedTexture(id::toString, image));
+                    mc.getTextureManager().registerTexture(id, new NativeImageBackedTexture( image));
                     REGISTERED.add(id);
                 }
             }
