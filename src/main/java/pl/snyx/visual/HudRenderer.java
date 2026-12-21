@@ -5,13 +5,24 @@ import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.PlayerSkinDrawer;
 import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.texture.NativeImage;
+import net.minecraft.client.texture.NativeImageBackedTexture;
+import net.minecraft.resource.Resource;
 import net.minecraft.util.Identifier;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.HashSet;
+import java.util.Optional;
+import java.util.Set;
 
 public class HudRenderer {
     private static final Identifier LOGO = Identifier.of("snyxvisual", "textures/gui/logo.png");
     private static final Identifier STAR = Identifier.of("snyxvisual", "textures/gui/star.png");
     private static final Identifier USER = Identifier.of("snyxvisual", "textures/gui/user.png");
     private static final Identifier FPS = Identifier.of("snyxvisual", "textures/gui/fps.png");
+
+    private static final Set<Identifier> REGISTERED = new HashSet<>();
 
     private static final int HEIGHT_PILL = 22;
     private static final int LOGO_SIZE = 22;
@@ -63,7 +74,25 @@ public class HudRenderer {
         ctx.fill(x2 - 1, y1, x2, y2, color);
     }
 
+    private static void ensureRegistered(Identifier id) {
+        if (REGISTERED.contains(id)) return;
+        MinecraftClient mc = MinecraftClient.getInstance();
+        try {
+            Optional<Resource> res = mc.getResourceManager().getResource(id);
+            if (res.isPresent()) {
+                try (InputStream stream = res.get().getInputStream()) {
+                    NativeImage image = NativeImage.read(stream);
+                    mc.getTextureManager().registerTexture(id, new NativeImageBackedTexture(id::toString, image));
+                    REGISTERED.add(id);
+                }
+            }
+        } catch (IOException e) {
+            SnyxVisualClient.LOGGER.warn("Snyx Visual: nie udalo sie wczytac tekstury " + id, e);
+        }
+    }
+
     private static void icon(DrawContext ctx, Identifier tex, int x, int y, int size) {
+        ensureRegistered(tex);
         ctx.drawTexture(RenderLayer::getGuiTextured, tex, x, y, 0f, 0f, size, size, size, size);
     }
 
@@ -72,12 +101,10 @@ public class HudRenderer {
         TextRenderer font = mc.textRenderer;
         int edge = highlight ? CYAN : PURPLE;
 
-        // kwadrat z logo
         ctx.fill(x, y, x + LOGO_SIZE, y + LOGO_SIZE, PANEL);
         border(ctx, x, y, x + LOGO_SIZE, y + LOGO_SIZE, edge);
         icon(ctx, LOGO, x + 2, y + 2, LOGO_SIZE - 4);
 
-        // pigulka
         int px = x + LOGO_SIZE + GAP;
         int pw = pillWidth();
         ctx.fill(px, y, px + pw, y + HEIGHT_PILL, PANEL);
@@ -87,19 +114,16 @@ public class HudRenderer {
         int iy = y + (HEIGHT_PILL - ICON) / 2;
         int cx = px + 1;
 
-        // sekcja 1: gwiazdka + nazwa
         icon(ctx, STAR, cx + PAD, iy, ICON);
         ctx.drawText(font, "SNYX VISUAL", cx + PAD + ICON + 5, ty, 0xFFFFFFFF, true);
         cx += sectionWidth(font, "SNYX VISUAL", true);
         ctx.fill(cx, y + 4, cx + 1, y + HEIGHT_PILL - 4, DIVIDER);
 
-        // sekcja 2: ranga
         icon(ctx, USER, cx + PAD, iy, ICON);
         ctx.drawText(font, "USER", cx + PAD + ICON + 5, ty, 0xFFFFFFFF, true);
         cx += sectionWidth(font, "USER", true);
         ctx.fill(cx, y + 4, cx + 1, y + HEIGHT_PILL - 4, DIVIDER);
 
-        // sekcja 3: glowka + nick
         if (mc.player != null) {
             PlayerSkinDrawer.draw(ctx, mc.player.getSkinTextures(), cx + PAD, iy, ICON);
         } else {
@@ -109,7 +133,6 @@ public class HudRenderer {
         cx += sectionWidth(font, nick(), true);
         ctx.fill(cx, y + 4, cx + 1, y + HEIGHT_PILL - 4, DIVIDER);
 
-        // sekcja 4: FPS
         icon(ctx, FPS, cx + PAD, iy, ICON);
         ctx.drawText(font, fpsText(), cx + PAD + ICON + 5, ty, 0xFFFFFFFF, true);
     }
